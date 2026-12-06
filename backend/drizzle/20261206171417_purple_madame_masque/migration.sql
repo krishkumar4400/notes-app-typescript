@@ -1,0 +1,1 @@
+ALTER TABLE "auth_sessions" ALTER COLUMN "expiresAt" SET DATA TYPE timestamp with time zone USING "expiresAt"::timestamp with time zone;

@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cd19e483-c0a5-46a1-b3f2-f89d1a17b46d",
+  "prevIds": [
+    "9c266261-dc4b-4337-b9a3-00f1b9c56f80"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "auth_sessions",
+        "auth_sessions_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.auth_sessions_expires_at_idx",
+        "n|idx|public.auth_sessions_expires_at_idx",
+        "e|idx|public.auth_sessions_expires_at_idx",
+        "n|rel|public.auth_sessions_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.auth_sessions",
+        "n|sch|public",
+        "n|col|public.auth_sessions.expiresAt"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "auth_sessions",
+        "name": "auth_sessions_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expiresAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

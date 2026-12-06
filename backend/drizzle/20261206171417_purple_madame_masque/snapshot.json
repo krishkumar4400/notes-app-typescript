@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c266261-dc4b-4337-b9a3-00f1b9c56f80",
+  "prevIds": [
+    "8638004b-2649-4349-bf52-8793b822746a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "auth_sessions",
+        "expiresAt"
+      ],
+      "writes": [
+        "s|colprop|public.auth_sessions.expiresAt.type",
+        "s|colprop|public.auth_sessions.expiresAt.default"
+      ],
+      "reads": [
+        "n|tbl|public.auth_sessions",
+        "n|sch|public",
+        "n|col|public.auth_sessions.expiresAt"
+      ],
+      "sqlHash": "ee6561cd2b71aa18"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"auth_sessions\",\"expiresAt\"]",
+      "set": {
+        "type": "timestamp with time zone"
+      }
+    }
+  ]
+}

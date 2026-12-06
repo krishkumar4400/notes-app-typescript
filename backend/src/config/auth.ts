@@ -15,6 +15,9 @@ export function getJwtSecret(): Uint8Array {
 
 export function assertAuthConfig(): void {
   getJwtSecret();
+  if (!JWT_ISSUER || !JWT_AUDIENCE) {
+    throw new Error("JWT_ISSUER and JWT_AUDIENCE must not be empty");
+  }
 
   const appOrigin = process.env.APP_ORIGIN;
   if (process.env.NODE_ENV === "production" && !appOrigin) {

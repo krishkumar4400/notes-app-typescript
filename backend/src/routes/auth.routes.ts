@@ -10,19 +10,26 @@ import { authenticate, requireAllowedOrigin } from "../middlewares/auth.middlewa
 import { rateLimit } from "express-rate-limit";
 
 const authRouter = Router();
-const authRateLimit = rateLimit({
+const credentialRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many authentication attempts; try again later" },
 });
+const refreshRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many refresh attempts; try again later" },
+});
 
-authRouter.use(requireAllowedOrigin, authRateLimit);
-authRouter.post("/register", registerUser);
-authRouter.post("/login", loginUser);
-authRouter.post("/refresh", refreshSession);
-authRouter.post("/logout", logoutUser);
+authRouter.use(requireAllowedOrigin);
+authRouter.post("/register", credentialRateLimit, registerUser);
+authRouter.post("/login", credentialRateLimit, loginUser);
+authRouter.post("/refresh", refreshRateLimit, refreshSession);
+authRouter.post("/logout", authenticate, logoutUser);
 authRouter.get("/me", authenticate, getCurrentUser);
 
 export default authRouter;

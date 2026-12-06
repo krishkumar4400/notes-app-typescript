@@ -35,13 +35,16 @@ export const authSessionsTable = pgTable(
 
     refreshTokenHash: varchar({ length: 64 }).notNull().unique(),
 
-    expiresAt: timestamp().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
 
     createdAt: timestamp().defaultNow().notNull(),
 
     updatedAt: timestamp().defaultNow().notNull(),
   },
-  (table) => [index("auth_sessions_user_id_idx").on(table.userId)],
+  (table) => [
+    index("auth_sessions_user_id_idx").on(table.userId),
+    index("auth_sessions_expires_at_idx").on(table.expiresAt),
+  ],
 );
 
 export const notesTable = pgTable(

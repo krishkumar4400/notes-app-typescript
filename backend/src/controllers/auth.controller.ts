@@ -15,10 +15,15 @@ import {
 import { authSessionsTable, usersTable } from "../db/schema.js";
 
 const BCRYPT_ROUNDS = 12;
-const DUMMY_PASSWORD_HASH = bcrypt.hash(
-  randomBytes(32).toString("hex"),
-  BCRYPT_ROUNDS,
-);
+let dummyPasswordHash: Promise<string> | undefined;
+
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= bcrypt.hash(
+    randomBytes(32).toString("hex"),
+    BCRYPT_ROUNDS,
+  );
+  return dummyPasswordHash;
+}
 
 type Credentials = {
   name?: string;
@@ -42,7 +47,7 @@ function parseCredentials(body: unknown): Credentials | null {
     return null;
   }
 
-  return { name, email, password };
+  return name === undefined ? { email, password } : { name, email, password };
 }
 
 function normalizeEmail(email: string): string {
@@ -197,7 +202,12 @@ export const loginUser: RequestHandler = async (req, res, next) => {
       : "";
   const password = credentials?.password;
 
-  if (!credentials || !isValidEmail(email) || !password || password.length > 72) {
+  if (
+    !credentials ||
+    !isValidEmail(email) ||
+    !password ||
+    Buffer.byteLength(password, "utf8") > 72
+  ) {
     res.status(400).json({ error: "Provide a valid email and password" });
     return;
   }
@@ -215,7 +225,7 @@ export const loginUser: RequestHandler = async (req, res, next) => {
       .where(eq(usersTable.email, email))
       .limit(1);
 
-    const passwordHash = user?.password ?? (await DUMMY_PASSWORD_HASH);
+    const passwordHash = user?.password ?? (await getDummyPasswordHash());
     const passwordMatches = await bcrypt.compare(password, passwordHash);
     if (!user || !passwordMatches) {
       res.status(401).json({ error: "Invalid email or password" });
@@ -266,7 +276,6 @@ export const refreshSession: RequestHandler = async (req, res, next) => {
       .update(authSessionsTable)
       .set({
         refreshTokenHash: hashRefreshToken(nextRefreshToken),
-        expiresAt: new Date(now.getTime() + REFRESH_TOKEN_LIFETIME_MS),
         updatedAt: now,
       })
       .where(
@@ -278,6 +287,7 @@ export const refreshSession: RequestHandler = async (req, res, next) => {
       .returning({
         id: authSessionsTable.id,
         userId: authSessionsTable.userId,
+        expiresAt: authSessionsTable.expiresAt,
       });
 
     if (!session) {
@@ -304,7 +314,13 @@ export const refreshSession: RequestHandler = async (req, res, next) => {
     }
 
     const accessToken = await createAccessToken(user.id, session.id);
-    setRefreshCookie(res, nextRefreshToken);
+    res.cookie(REFRESH_COOKIE_NAME, nextRefreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/api/auth",
+      maxAge: Math.max(0, session.expiresAt.getTime() - Date.now()),
+    });
     res.status(200).json({
       user,
       accessToken,
@@ -317,19 +333,15 @@ export const refreshSession: RequestHandler = async (req, res, next) => {
 };
 
 export const logoutUser: RequestHandler = async (req, res, next) => {
-  const refreshToken = getRefreshToken(req);
+  if (!req.auth) {
+    res.status(401).json({ error: "Authentication required" });
+    return;
+  }
 
   try {
-    if (refreshToken) {
-      await db
-        .delete(authSessionsTable)
-        .where(
-          eq(
-            authSessionsTable.refreshTokenHash,
-            hashRefreshToken(refreshToken),
-          ),
-        );
-    }
+    await db
+      .delete(authSessionsTable)
+      .where(eq(authSessionsTable.id, req.auth.sessionId));
 
     clearRefreshCookie(res);
     res.status(204).end();
