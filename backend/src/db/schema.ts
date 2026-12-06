@@ -22,6 +22,28 @@ export const usersTable = pgTable("users", {
   updatedAt: timestamp().defaultNow().notNull(),
 });
 
+export const authSessionsTable = pgTable(
+  "auth_sessions",
+  {
+    id: varchar({ length: 36 }).primaryKey(),
+
+    userId: integer()
+      .notNull()
+      .references(() => usersTable.id, {
+        onDelete: "cascade",
+      }),
+
+    refreshTokenHash: varchar({ length: 64 }).notNull().unique(),
+
+    expiresAt: timestamp().notNull(),
+
+    createdAt: timestamp().defaultNow().notNull(),
+
+    updatedAt: timestamp().defaultNow().notNull(),
+  },
+  (table) => [index("auth_sessions_user_id_idx").on(table.userId)],
+);
+
 export const notesTable = pgTable(
   "notes",
   {
